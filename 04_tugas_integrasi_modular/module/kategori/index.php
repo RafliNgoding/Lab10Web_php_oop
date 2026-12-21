@@ -3,6 +3,6 @@
 
 <p>Halaman daftar kategori.</p>
 
-<a href="/lab12_oop/kategori/tambah">
+<a href="/Lab10Web/04_tugas_integrasi_modular/kategori/tambah">
     Tambah Kategori
 </a>

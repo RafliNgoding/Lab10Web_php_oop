@@ -44,7 +44,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if ($db->updateArtikel($id, $judul, $kategori, $status, $isi)) {
 
-            header("Location: /lab12_oop/artikel/index");
+            header("Location: /Lab10Web/04_tugas_integrasi_modular/artikel/index");
             exit;
 
         } else {

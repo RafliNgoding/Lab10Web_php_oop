@@ -1,10 +1,10 @@
 # Praktikum 11 — Autentikasi dan Hak Akses (PHP OOP)
 
-| | |
-|---|---|
-| **Nama** | |
-| **Kelas** | |
-| **NIM** | |
+|                 |                 |
+| --------------- | --------------- |
+| **Nama**        |                 |
+| **Kelas**       |                 |
+| **NIM**         |                 |
 | **Mata Kuliah** | Pemrograman Web |
 
 ---
@@ -21,7 +21,7 @@ Ditambahkan sistem **registrasi, login, logout, session, dashboard, profil, dan 
 2. Jalankan **Apache** dan **MySQL** di XAMPP.
 3. Buka phpMyAdmin, lalu import file `database/lab12_artikel.sql`
    (otomatis membuat database `lab12_artikel`, tabel `artikel`, tabel `users`, dan 1 akun admin).
-4. Buka `http://localhost/lab12_oop/`.
+4. Buka `http://localhost/Lab10Web/04_tugas_integrasi_modular/`.
 
 **Akun admin bawaan:** `admin@example.com` / `admin123` (disarankan diganti lewat menu Profil).
 
@@ -57,18 +57,19 @@ lab12_oop/
 
 Tabel `users`:
 
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| id | INT, PK, AUTO_INCREMENT | |
-| nama | VARCHAR(100) | |
-| email | VARCHAR(150), UNIQUE | Dipakai untuk login |
-| password_hash | VARCHAR(255) | Hasil `password_hash()` |
-| role | ENUM('user','admin') | Default `user` |
-| created_at | TIMESTAMP | Waktu registrasi |
+| Kolom         | Tipe                    | Keterangan              |
+| ------------- | ----------------------- | ----------------------- |
+| id            | INT, PK, AUTO_INCREMENT |                         |
+| nama          | VARCHAR(100)            |                         |
+| email         | VARCHAR(150), UNIQUE    | Dipakai untuk login     |
+| password_hash | VARCHAR(255)            | Hasil `password_hash()` |
+| role          | ENUM('user','admin')    | Default `user`          |
+| created_at    | TIMESTAMP               | Waktu registrasi        |
 
 ## 5. Penjelasan Kode
 
 ### 5.1 `index.php` — Front controller dan routing
+
 - `ob_start()` dan `session_start()` dipanggil paling awal (tanpa spasi/baris kosong sebelum `<?php`)
   agar session dan `header()` tidak error.
 - URL dibaca dari `PATH_INFO`, contoh `/artikel/index` → modul `artikel`, halaman `index`.
@@ -81,20 +82,22 @@ Tabel `users`:
   sehingga pengguna biasa langsung mendapat respons 403.
 
 ### 5.2 `class/Auth.php` — Autentikasi
-| Method | Fungsi |
-|---|---|
-| `check()` | Mengembalikan `true` jika session `user` ada |
-| `user()` | Mengambil data pengguna dari session (id, nama, email, role) |
-| `isAdmin()` | `true` jika role pengguna adalah `admin` |
-| `login($user)` | Memanggil `session_regenerate_id(true)` (mencegah *session fixation*) lalu menyimpan data user ke session. Hash password **tidak** disimpan di session |
-| `logout()` | Mengosongkan `$_SESSION`, menghapus cookie session, lalu `session_destroy()` |
-| `redirect($route)` | Mengarahkan ke route di dalam aplikasi, lalu `exit` |
-| `setFlash()` / `getFlash()` | Pesan sekali tampil (misal "Registrasi berhasil") |
-| `requireLogin()` | Paksa login, jika belum diarahkan ke `auth/login` |
-| `guest()` | Untuk login/register: jika sudah login diarahkan ke dashboard |
-| `requireRole($role)` | Memastikan role sesuai, jika tidak muncul 403 |
+
+| Method                      | Fungsi                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `check()`                   | Mengembalikan `true` jika session `user` ada                                                                                                           |
+| `user()`                    | Mengambil data pengguna dari session (id, nama, email, role)                                                                                           |
+| `isAdmin()`                 | `true` jika role pengguna adalah `admin`                                                                                                               |
+| `login($user)`              | Memanggil `session_regenerate_id(true)` (mencegah _session fixation_) lalu menyimpan data user ke session. Hash password **tidak** disimpan di session |
+| `logout()`                  | Mengosongkan `$_SESSION`, menghapus cookie session, lalu `session_destroy()`                                                                           |
+| `redirect($route)`          | Mengarahkan ke route di dalam aplikasi, lalu `exit`                                                                                                    |
+| `setFlash()` / `getFlash()` | Pesan sekali tampil (misal "Registrasi berhasil")                                                                                                      |
+| `requireLogin()`            | Paksa login, jika belum diarahkan ke `auth/login`                                                                                                      |
+| `guest()`                   | Untuk login/register: jika sudah login diarahkan ke dashboard                                                                                          |
+| `requireRole($role)`        | Memastikan role sesuai, jika tidak muncul 403                                                                                                          |
 
 ### 5.3 `class/Database.php` — Method yang ditambahkan
+
 Semua query memakai **prepared statement** (`prepare`, `bind_param`) untuk mencegah SQL Injection.
 
 - `findUserByEmail($email)` dan `registerUser($nama, $email, $hash)` — dipakai login dan register.
@@ -104,6 +107,7 @@ Semua query memakai **prepared statement** (`prepare`, `bind_param`) untuk mence
 - `countArtikel()`, `countUsers()`, `getLatestArtikel($limit)` — statistik dashboard.
 
 ### 5.4 `module/auth/register.php`
+
 1. `Auth::guest()` — pengguna yang sudah login tidak perlu mendaftar.
 2. Validasi server: nama wajib, email valid (`filter_var`), password minimal 6 karakter, konfirmasi harus sama.
 3. Cek email ganda dengan `findUserByEmail()`.
@@ -111,60 +115,68 @@ Semua query memakai **prepared statement** (`prepare`, `bind_param`) untuk mence
 5. Berhasil → flash message dan redirect ke login. Semua output dilewatkan `htmlspecialchars()` (anti XSS).
 
 ### 5.5 `module/auth/login.php`
+
 1. Mencari user berdasarkan email, lalu memverifikasi dengan `password_verify()`.
 2. Pesan gagal dibuat sama ("Email atau password salah") agar tidak membocorkan email yang terdaftar.
 3. Berhasil → `Auth::login()` lalu redirect ke dashboard.
 
 ### 5.6 `module/auth/logout.php`
+
 Memanggil `Auth::logout()`, membuat session baru hanya untuk pesan "Anda telah logout", lalu redirect ke login.
 
 ### 5.7 `module/dashboard/index.php`
+
 Menampilkan nama dan role pengguna, total artikel, 5 artikel terbaru, dan total pengguna (**hanya untuk admin**).
 
 ### 5.8 `module/profil/index.php`
+
 Dua form dalam satu halaman, dibedakan oleh input tersembunyi `aksi`:
+
 - `aksi=profil` — ubah nama dan email (email tidak boleh dipakai pengguna lain; session ikut diperbarui).
 - `aksi=password` — wajib mengisi password lama (`password_verify`), password baru minimal 6 karakter.
 
 ### 5.9 `module/user/index.php` (khusus admin)
+
 Tabel semua pengguna dan form untuk mengubah role `user` ↔ `admin`.
 Admin tidak dapat mengubah role akunnya sendiri agar tidak terkunci dari hak admin.
 
 ### 5.10 Perubahan di modul artikel
+
 - `hapus.php` — dibatasi dengan `Auth::requireRole("admin")`.
 - `index.php` — tombol **Hapus** hanya muncul untuk admin; **Ubah** untuk semua pengguna yang login.
-- Semua redirect dan link diganti dari `/lab10_php_oop/integrasi_oop/` ke `/lab12_oop/`.
+- Semua redirect dan link diganti dari `/lab10_php_oop/integrasi_oop/` ke `/Lab10Web/04_tugas_integrasi_modular/`.
 
 ### 5.11 Template
+
 - `header.php` — menampilkan nama, role, dan link logout; menambah CSS untuk kartu, panel, dan pesan.
 - `sidebar.php` — menu Dashboard, Artikel, Kategori, Profil, Logout. Menu **Kelola Pengguna** hanya tampil untuk admin.
 - `auth_header.php` / `auth_footer.php` — layout sederhana tanpa sidebar untuk login dan register.
 
 ## 6. Hak Akses
 
-| Halaman / Aksi | Tamu | User | Admin |
-|---|:---:|:---:|:---:|
-| Login, Register | ✔ | ✘ (ke dashboard) | ✘ (ke dashboard) |
-| Dashboard, Artikel (lihat/tambah/ubah), Kategori, Profil | ✘ | ✔ | ✔ |
-| Hapus artikel | ✘ | ✘ (403) | ✔ |
-| Kelola pengguna | ✘ | ✘ (403) | ✔ |
+| Halaman / Aksi                                           | Tamu |       User       |      Admin       |
+| -------------------------------------------------------- | :--: | :--------------: | :--------------: |
+| Login, Register                                          |  ✔   | ✘ (ke dashboard) | ✘ (ke dashboard) |
+| Dashboard, Artikel (lihat/tambah/ubah), Kategori, Profil |  ✘   |        ✔         |        ✔         |
+| Hapus artikel                                            |  ✘   |     ✘ (403)      |        ✔         |
+| Kelola pengguna                                          |  ✘   |     ✘ (403)      |        ✔         |
 
 ## 7. Skenario Pengujian
 
-| No | Skenario | Hasil yang diharapkan |
-|---|---|---|
-| 1 | Buka `/lab12_oop/` tanpa login | Redirect ke `/auth/login` |
-| 2 | Buka `/artikel/index` tanpa login | Redirect ke `/auth/login` |
-| 3 | Register dengan form kosong | Muncul pesan error validasi |
-| 4 | Register data valid | Redirect ke login, data masuk tabel `users` dengan password ter-hash |
-| 5 | Register email yang sama | "Email sudah terdaftar." |
-| 6 | Login dengan password salah | "Email atau password salah." |
-| 7 | Login benar | Masuk ke dashboard, nama tampil di header |
-| 8 | Buka `/auth/login` saat sudah login | Redirect ke dashboard |
-| 9 | User biasa membuka `/user/index` atau `/artikel/hapus?id=1` | 403 |
-| 10 | Ubah profil dan ganti password | Berhasil; password lama salah ditolak |
-| 11 | Logout lalu buka dashboard | Kembali ke login |
-| 12 | Login admin, ubah role pengguna | Role berubah; tombol Hapus muncul untuk admin |
+| No  | Skenario                                                    | Hasil yang diharapkan                                                |
+| --- | ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1   | Buka `/Lab10Web/04_tugas_integrasi_modular/` tanpa login    | Redirect ke `/auth/login`                                            |
+| 2   | Buka `/artikel/index` tanpa login                           | Redirect ke `/auth/login`                                            |
+| 3   | Register dengan form kosong                                 | Muncul pesan error validasi                                          |
+| 4   | Register data valid                                         | Redirect ke login, data masuk tabel `users` dengan password ter-hash |
+| 5   | Register email yang sama                                    | "Email sudah terdaftar."                                             |
+| 6   | Login dengan password salah                                 | "Email atau password salah."                                         |
+| 7   | Login benar                                                 | Masuk ke dashboard, nama tampil di header                            |
+| 8   | Buka `/auth/login` saat sudah login                         | Redirect ke dashboard                                                |
+| 9   | User biasa membuka `/user/index` atau `/artikel/hapus?id=1` | 403                                                                  |
+| 10  | Ubah profil dan ganti password                              | Berhasil; password lama salah ditolak                                |
+| 11  | Logout lalu buka dashboard                                  | Kembali ke login                                                     |
+| 12  | Login admin, ubah role pengguna                             | Role berubah; tombol Hapus muncul untuk admin                        |
 
 ## 8. Screenshot
 
@@ -182,7 +194,6 @@ Admin tidak dapat mengubah role akunnya sendiri agar tidak terkunci dari hak adm
 
 Isi sendiri.
 
-
 ## 10. Praktikum 12 — Integrasi REST API dan Fetch/AJAX
 
 Praktikum 12 melanjutkan project ini. Tidak perlu membuat aplikasi baru. Fitur yang ditambahkan:
@@ -196,22 +207,22 @@ Praktikum 12 melanjutkan project ini. Tidak perlu membuat aplikasi baru. Fitur y
 
 ### URL Praktikum 12
 
-| Fungsi | URL / Method |
-|---|---|
-| Halaman demo | `http://localhost/lab12_oop/artikel/api-demo` |
-| Daftar artikel | `http://localhost/lab12_oop/api/artikel.php` (GET) |
-| Tambah artikel | `http://localhost/lab12_oop/api/artikel.php` (POST, login + CSRF) |
-| Ubah artikel | `http://localhost/lab12_oop/api/artikel.php?id=1` (PUT/PATCH, login + CSRF) |
-| Hapus artikel | `http://localhost/lab12_oop/api/artikel.php?id=1` (DELETE, admin + CSRF) |
+| Fungsi         | URL / Method                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| Halaman demo   | `http://localhost/Lab10Web/04_tugas_integrasi_modular/artikel/api-demo`                               |
+| Daftar artikel | `http://localhost/Lab10Web/04_tugas_integrasi_modular/api/artikel.php` (GET)                          |
+| Tambah artikel | `http://localhost/Lab10Web/04_tugas_integrasi_modular/api/artikel.php` (POST, login + CSRF)           |
+| Ubah artikel   | `http://localhost/Lab10Web/04_tugas_integrasi_modular/api/artikel.php?id=1` (PUT/PATCH, login + CSRF) |
+| Hapus artikel  | `http://localhost/Lab10Web/04_tugas_integrasi_modular/api/artikel.php?id=1` (DELETE, admin + CSRF)    |
 
 ### Cara pengujian
 
 1. Import `database/lab12_artikel.sql` jika database belum tersedia.
 2. Jalankan Apache dan MySQL di XAMPP.
-3. Login ke `http://localhost/lab12_oop/`. Akun awal: `admin@example.com` / `admin123`.
-4. Buka menu **Demo REST API** atau URL `http://localhost/lab12_oop/artikel/api-demo`.
-5. Periksa respons GET dengan membuka `http://localhost/lab12_oop/api/artikel.php`.
+3. Login ke `http://localhost/Lab10Web/04_tugas_integrasi_modular/`. Akun awal: `admin@example.com` / `admin123`.
+4. Buka menu **Demo REST API** atau URL `http://localhost/Lab10Web/04_tugas_integrasi_modular/artikel/api-demo`.
+5. Periksa respons GET dengan membuka `http://localhost/Lab10Web/04_tugas_integrasi_modular/api/artikel.php`.
 6. Tambahkan artikel dari form demo. Data akan tersimpan tanpa reload halaman.
 7. Buka DevTools (F12) → Network untuk melihat request, method, status, payload, dan response.
 
-Catatan: alamat dasar aplikasi saat ini `/lab12_oop`. Jika nama folder diubah, sesuaikan `Auth::BASE`, URL pada file JavaScript, tautan template, dan `RewriteBase` pada `.htaccess`.
+Catatan: alamat dasar aplikasi saat ini `/Lab10Web/04_tugas_integrasi_modular`. Jika nama folder diubah, sesuaikan `Auth::BASE`, URL pada file JavaScript, tautan template, dan `RewriteBase` pada `.htaccess`.

@@ -1,6 +1,6 @@
 <h2>Daftar Artikel</h2>
 
-<a href="/lab12_oop/artikel/tambah">
+<a href="/Lab10Web/04_tugas_integrasi_modular/artikel/tambah">
     <button>Tambah Artikel</button>
 </a>
 
@@ -19,4 +19,4 @@
 
 <nav id="pagination" aria-label="Navigasi halaman" style="width:auto;background:none;padding:15px 0"></nav>
 
-<script src="/lab12_oop/assets/js/artikel-list.js"></script>
+<a href="/Lab10Web/04_tugas_integrasi_modular/artikel/tambah">

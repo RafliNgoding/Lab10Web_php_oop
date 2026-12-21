@@ -35,4 +35,4 @@ if (empty($_SESSION['csrf_token'])) {
 <div id="daftar-artikel-api" aria-live="polite">Data akan dimuat...</div>
 
 <meta name="csrf-token" content="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
-<script src="/lab12_oop/assets/js/artikel-api.js" defer></script>
+<script src="/Lab10Web/04_tugas_integrasi_modular/assets/js/artikel-api.js" defer></script>

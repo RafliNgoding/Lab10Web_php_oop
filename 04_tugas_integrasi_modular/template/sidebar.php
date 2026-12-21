@@ -2,43 +2,43 @@
 
     <h3>Menu</h3>
 
-    <a href="/lab12_oop/dashboard/index">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/dashboard/index">
         Dashboard
     </a>
 
-    <a href="/lab12_oop/artikel/index">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/artikel/index">
         Daftar Artikel
     </a>
 
-    <a href="/lab12_oop/artikel/api-demo">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/artikel/api-demo">
         Demo REST API
     </a>
 
-    <a href="/lab12_oop/artikel/tambah">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/artikel/tambah">
         Tambah Artikel
     </a>
 
-    <a href="/lab12_oop/kategori/index">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/kategori/index">
         Daftar Kategori
     </a>
 
-    <a href="/lab12_oop/kategori/tambah">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/kategori/tambah">
         Tambah Kategori
     </a>
 
     <hr>
 
-    <a href="/lab12_oop/profil/index">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/profil/index">
         Profil Saya
     </a>
 
     <?php if (Auth::isAdmin()): ?>
-    <a href="/lab12_oop/user/index">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/user/index">
         Kelola Pengguna
     </a>
     <?php endif; ?>
 
-    <a href="/lab12_oop/auth/logout">
+    <a href="/Lab10Web/04_tugas_integrasi_modular/auth/logout">
         Logout
     </a>
 

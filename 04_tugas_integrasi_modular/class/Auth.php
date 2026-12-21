@@ -3,7 +3,7 @@
 class Auth
 {
     // Alamat dasar aplikasi
-    const BASE = "/lab12_oop";
+    const BASE = "/Lab10Web/04_tugas_integrasi_modular";
 
     // Memeriksa apakah pengguna sudah login
     public static function check()

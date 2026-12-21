@@ -2,7 +2,7 @@
 
     RewriteEngine On
 
-    RewriteBase /lab12_oop/
+    RewriteBase /Lab10Web/04_tugas_integrasi_modular/
 
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

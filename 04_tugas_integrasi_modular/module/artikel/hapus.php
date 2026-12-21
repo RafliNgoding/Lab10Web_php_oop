@@ -17,7 +17,7 @@ if (!$id || $id < 1) {
 
     if ($db->deleteArtikel($id)) {
 
-        header("Location: /lab12_oop/artikel/index");
+        header("Location: /Lab10Web/04_tugas_integrasi_modular/artikel/index");
         exit;
 
     } else {
