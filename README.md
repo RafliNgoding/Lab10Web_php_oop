@@ -47,34 +47,49 @@ Aplikasi CRUD dari **Lab9Web** (PDO + routing `?page=`) diintegrasikan ke strukt
 ## Struktur Folder
 
 ```
+## Struktur Folder
+
+```text
 Lab10Web/
 ├── README.md
-├── screenshots/                   # bukti hasil praktikum
-├── 01_latihan1_oop/               # Latihan 1: class & object dasar
+├── .gitignore
+├── 01_latihan1_oop/                  # Latihan 1: class & object dasar
 │   ├── mobil.php
 │   ├── Mahasiswa.php
-│   └── produk.php                 # pengayaan A
-├── 02_latihan2_form/              # Latihan 2: class Form dinamis
+│   └── produk.php                    # pengayaan A
+├── 02_latihan2_form/                 # Latihan 2: class Form dinamis
 │   ├── class/Form.php
 │   └── form_input.php
-├── 03_latihan3_database/          # Latihan 3: class Database & MySQLi
+├── 03_latihan3_database/             # Latihan 3: class Database & MySQLi
 │   ├── class/Database.php
 │   ├── config.php
 │   ├── database.sql
 │   └── test_db.php
-└── 04_tugas_integrasi_modular/    # Tugas integrasi utama (CRUD modular)
-    ├── .htaccess                  # URL rewrite ke index.php
-    ├── config.php                 # konfigurasi database & akun admin
-    ├── database.sql
-    ├── index.php                  # front controller + router (whitelist)
-    ├── class/                     # Form.php, Database.php
-    ├── helpers/functions.php      # e(), url(), redirect(), flash, CSRF (dari Lab9Web)
+└── 04_tugas_integrasi_modular/       # Tugas integrasi utama (CRUD modular, API & AJAX)
+    ├── .htaccess                     # URL rewrite ke index.php
+    ├── README.md                     # dokumentasi modul integrasi
+    ├── config.php                    # konfigurasi database & aplikasi
+    ├── index.php                     # front controller + router (whitelist)
+    ├── api/                          # endpoint REST API & AJAX JSON
+    │   ├── artikel.php
+    │   └── artikel-list.php          # pagination & pencarian AJAX
+    ├── assets/
+    │   ├── css/style.css
+    │   └── js/
+    │       ├── artikel-api.js
+    │       └── artikel-list.js       # Fetch API & debounce pencarian
+    ├── class/                        # Auth.php, Database.php, Form.php
+    ├── database/
+    │   └── lab12_artikel.sql
+    ├── helpers/functions.php         # e(), url(), redirect(), flash, CSRF
     ├── module/
-    │   ├── home/ profil/ kontak/ auth/
-    │   ├── artikel/               # index, tambah, ubah, hapus
-    │   └── user/                  # index, tambah, ubah, hapus  <- CRUD dari Lab9Web
-    ├── template/                  # header, sidebar, footer, 404
-    └── assets/css/style.css
+    │   ├── home/ profil/ kontak/
+    │   ├── auth/                     # login, logout, register
+    │   ├── dashboard/                # halaman dashboard setelah login
+    │   ├── artikel/                  # index, tambah, ubah, hapus, api-demo
+    │   ├── kategori/                 # index, tambah
+    │   └── user/                     # index, tambah, ubah, hapus
+    └── template/                     # header, sidebar, footer, 404
 ```
 
 ## Daftar Route
