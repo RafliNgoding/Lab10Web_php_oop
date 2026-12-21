@@ -1,15 +1,32 @@
 <?php
-if ($_SERVER["REQUEST_METHOD"] !== "POST" || !verifyCsrfToken($_POST["csrf_token"] ?? null)) {
-    setFlashMessage("error", "Permintaan penghapusan tidak sah.");
-    redirect("artikel/index");
+
+require_once __DIR__ . '/../../class/Database.php';
+
+// Hanya admin yang boleh menghapus artikel
+Auth::requireRole("admin");
+
+$db = new Database();
+
+$id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
+
+if (!$id || $id < 1) {
+
+    echo "ID artikel tidak valid.";
+
+} else {
+
+    if ($db->deleteArtikel($id)) {
+
+        header("Location: /lab12_oop/artikel/index");
+        exit;
+
+    } else {
+
+        echo "Data artikel gagal dihapus.";
+
+    }
 }
 
-$id = filter_input(INPUT_POST, "id", FILTER_VALIDATE_INT);
-if ($id) {
-    $db = new Database();
-    $ok = $db->delete("artikel", ["id" => $id]);
-    setFlashMessage($ok ? "success" : "error", $ok ? "Artikel berhasil dihapus." : "Artikel tidak ditemukan.");
-} else {
-    setFlashMessage("error", "ID artikel tidak valid.");
-}
-redirect("artikel/index");
+$db->close();
+
+?>

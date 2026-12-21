@@ -1,6 +1,11 @@
+
 </main>
+
 </div>
-<footer><p>&copy; <?= date('Y') ?> Praktikum Pemrograman Web - PHP OOP dan Framework Modular</p></footer>
-</div>
+
+<footer>
+    <p>Praktikum Pemrograman Web - PHP OOP</p>
+</footer>
+
 </body>
 </html>

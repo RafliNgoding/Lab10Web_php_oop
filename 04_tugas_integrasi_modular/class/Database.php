@@ -1,177 +1,296 @@
 <?php
-/**
- * Class Database - mengelola koneksi dan operasi data (MySQLi).
- * Semua nilai dari luar dikirim lewat prepared statement. Nama tabel/kolom
- * (identifier) tidak bisa di-bind, sehingga divalidasi dengan regex sebelum dipakai.
- */
+
 class Database
 {
-    protected mysqli $conn;
+    protected $conn;
 
-    public function __construct(?array $config = null)
+    public function __construct()
     {
-        // Konfigurasi dipisahkan di config.php agar class tidak berisi kredensial.
-        $config ??= require __DIR__ . '/../config.php';
+        require __DIR__ . '/../config.php';
 
-        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-        try {
-            $this->conn = new mysqli(
-                $config["host"], $config["username"],
-                $config["password"], $config["db_name"]
-            );
-            $this->conn->set_charset("utf8mb4");
-        } catch (mysqli_sql_exception $e) {
-            error_log($e->getMessage());
+        $this->conn = new mysqli(
+            $config["host"],
+            $config["username"],
+            $config["password"],
+            $config["db_name"]
+        );
+
+        if ($this->conn->connect_error) {
             throw new RuntimeException("Koneksi database gagal.");
         }
+
+        $this->conn->set_charset("utf8mb4");
     }
 
-    /* ---------- Inti: prepared statement ---------- */
-
-    /** Menjalankan SQL ber-placeholder (?) dan mengembalikan statement. */
-    public function query($sql, array $params = [])
+    // Menampilkan semua artikel
+    public function getAllArtikel()
     {
-        $stmt = $this->conn->prepare($sql);
-        if ($params) {
-            $params = array_map(fn($p) => is_bool($p) ? (int)$p : $p, array_values($params));
-            $types = "";
-            foreach ($params as $p) {
-                $types .= is_int($p) ? "i" : (is_float($p) ? "d" : "s");
-            }
-            $stmt->bind_param($types, ...$params);
-        }
+        $result = $this->conn->query(
+            "SELECT * FROM artikel ORDER BY id DESC"
+        );
+
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // Mengambil satu artikel
+    public function getArtikel($id)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT * FROM artikel WHERE id = ?"
+        );
+
+        $stmt->bind_param("i", $id);
         $stmt->execute();
-        return $stmt;
+
+        return $stmt->get_result()->fetch_assoc();
     }
 
-    public function fetchAll($sql, array $params = [])
+    // Menambahkan artikel
+    public function insertArtikel($judul, $kategori, $status, $isi)
     {
-        $stmt = $this->query($sql, $params);
-        $result = $stmt->get_result();
-        $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
-        $stmt->close();
-        return $rows;
+        $stmt = $this->conn->prepare(
+            "INSERT INTO artikel (judul, kategori, status, isi)
+             VALUES (?, ?, ?, ?)"
+        );
+
+        $stmt->bind_param("ssss", $judul, $kategori, $status, $isi);
+
+        return $stmt->execute();
     }
 
-    public function fetchOne($sql, array $params = [])
+    // Mengubah artikel
+    public function updateArtikel($id, $judul, $kategori, $status, $isi)
     {
-        $rows = $this->fetchAll($sql, $params);
-        return $rows[0] ?? null;
+        $stmt = $this->conn->prepare(
+            "UPDATE artikel
+             SET judul = ?, kategori = ?, status = ?, isi = ?
+             WHERE id = ?"
+        );
+
+        $stmt->bind_param(
+            "ssssi",
+            $judul,
+            $kategori,
+            $status,
+            $isi,
+            $id
+        );
+
+        return $stmt->execute();
     }
 
-    /* ---------- Validasi identifier ---------- */
-
-    private function ident($name)
+    // Menghapus artikel
+    public function deleteArtikel($id)
     {
-        if (!is_string($name) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {
-            throw new InvalidArgumentException("Nama tabel/kolom tidak valid.");
-        }
-        return "`" . $name . "`";
+        $stmt = $this->conn->prepare(
+            "DELETE FROM artikel WHERE id = ?"
+        );
+
+        $stmt->bind_param("i", $id);
+
+        return $stmt->execute();
     }
 
-    private function whereClause(array $where, array &$params)
+    // Mencari pengguna berdasarkan email
+    public function findUserByEmail($email)
     {
-        $parts = [];
-        foreach ($where as $col => $val) {
-            $parts[] = $this->ident($col) . " = ?";
-            $params[] = $val;
-        }
-        return implode(" AND ", $parts);
+        $stmt = $this->conn->prepare(
+            "SELECT * FROM users WHERE email = ?"
+        );
+
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+
+        return $stmt->get_result()->fetch_assoc();
     }
 
-    /* ---------- Operasi generik ---------- */
-
-    /** SELECT * dari tabel dengan kondisi kesamaan (AND) dan urutan opsional "kolom [ASC|DESC]". */
-    public function get($table, array $where = [], $orderBy = null)
+    // Mendaftarkan pengguna baru
+    public function registerUser($nama, $email, $passwordHash)
     {
-        $sql = "SELECT * FROM " . $this->ident($table);
-        $params = [];
-        if ($where) {
-            $sql .= " WHERE " . $this->whereClause($where, $params);
-        }
-        if ($orderBy !== null) {
-            if (!preg_match('/^([A-Za-z_][A-Za-z0-9_]*)(\s+(ASC|DESC))?$/i', $orderBy, $m)) {
-                throw new InvalidArgumentException("Urutan tidak valid.");
-            }
-            $sql .= " ORDER BY " . $this->ident($m[1]) . (isset($m[3]) ? " " . strtoupper($m[3]) : "");
-        }
-        return $this->fetchAll($sql, $params);
+        $stmt = $this->conn->prepare(
+            "INSERT INTO users (nama, email, password_hash, role)
+             VALUES (?, ?, ?, 'user')"
+        );
+
+        $stmt->bind_param(
+            "sss",
+            $nama,
+            $email,
+            $passwordHash
+        );
+
+        return $stmt->execute();
     }
 
-    public function getOne($table, array $where)
+    // Mengambil pengguna berdasarkan ID
+    public function findUserById($id)
     {
-        $rows = $this->get($table, $where);
-        return $rows[0] ?? null;
+        $stmt = $this->conn->prepare(
+            "SELECT * FROM users WHERE id = ?"
+        );
+
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+
+        return $stmt->get_result()->fetch_assoc();
     }
 
-    public function insert($table, array $data)
-    {
-        if (!$data) {
-            throw new InvalidArgumentException("Data insert kosong.");
-        }
-        $cols = array_map([$this, "ident"], array_keys($data));
-        $marks = implode(", ", array_fill(0, count($data), "?"));
-        $sql = "INSERT INTO " . $this->ident($table) . " (" . implode(", ", $cols) . ") VALUES ($marks)";
-        $stmt = $this->query($sql, array_values($data));
-        $stmt->close();
-        return true;
-    }
-
-    public function update($table, array $data, array $where)
-    {
-        if (!$data || !$where) {
-            throw new InvalidArgumentException("Data dan kondisi update wajib diisi.");
-        }
-        $sets = [];
-        $params = [];
-        foreach ($data as $col => $val) {
-            $sets[] = $this->ident($col) . " = ?";
-            $params[] = $val;
-        }
-        $sql = "UPDATE " . $this->ident($table) . " SET " . implode(", ", $sets)
-            . " WHERE " . $this->whereClause($where, $params);
-        $stmt = $this->query($sql, $params);
-        $stmt->close();
-        return true;
-    }
-
-    public function delete($table, array $where)
-    {
-        if (!$where) {
-            throw new InvalidArgumentException("Kondisi delete wajib diisi.");
-        }
-        $params = [];
-        $sql = "DELETE FROM " . $this->ident($table) . " WHERE " . $this->whereClause($where, $params);
-        $stmt = $this->query($sql, $params);
-        $affected = $stmt->affected_rows;
-        $stmt->close();
-        return $affected > 0;
-    }
-
-    public function lastInsertId()
-    {
-        return $this->conn->insert_id;
-    }
-
-    /* ---------- Method khusus tabel users (sesuai Latihan 3) ---------- */
-
+    // Mengambil semua pengguna (untuk admin)
     public function getAllUsers()
     {
-        return $this->fetchAll("SELECT id, nama, email FROM users ORDER BY id DESC");
+        $result = $this->conn->query(
+            "SELECT id, nama, email, role, created_at
+             FROM users ORDER BY id ASC"
+        );
+
+        return $result->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function insertUser($nama, $email)
+    // Mengubah nama dan email pengguna
+    public function updateProfile($id, $nama, $email)
     {
-        return $this->insert("users", ["nama" => $nama, "email" => $email]);
+        $stmt = $this->conn->prepare(
+            "UPDATE users SET nama = ?, email = ? WHERE id = ?"
+        );
+
+        $stmt->bind_param("ssi", $nama, $email, $id);
+
+        return $stmt->execute();
     }
 
-    public function deleteUser($id)
+    // Mengubah password pengguna
+    public function updatePassword($id, $passwordHash)
     {
-        return $this->delete("users", ["id" => (int)$id]);
+        $stmt = $this->conn->prepare(
+            "UPDATE users SET password_hash = ? WHERE id = ?"
+        );
+
+        $stmt->bind_param("si", $passwordHash, $id);
+
+        return $stmt->execute();
     }
 
+    // Mengubah role pengguna (hanya dipakai admin)
+    public function updateRole($id, $role)
+    {
+        $stmt = $this->conn->prepare(
+            "UPDATE users SET role = ? WHERE id = ?"
+        );
+
+        $stmt->bind_param("si", $role, $id);
+
+        return $stmt->execute();
+    }
+
+    // Menghitung jumlah artikel (untuk dashboard)
+    public function countArtikel()
+    {
+        $result = $this->conn->query("SELECT COUNT(*) AS total FROM artikel");
+
+        return (int)$result->fetch_assoc()["total"];
+    }
+
+    // Menghitung jumlah pengguna (untuk dashboard)
+    public function countUsers()
+    {
+        $result = $this->conn->query("SELECT COUNT(*) AS total FROM users");
+
+        return (int)$result->fetch_assoc()["total"];
+    }
+
+    // Mengambil artikel terbaru (untuk dashboard)
+    public function getLatestArtikel($limit = 5)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT * FROM artikel ORDER BY id DESC LIMIT ?"
+        );
+
+        $stmt->bind_param("i", $limit);
+        $stmt->execute();
+
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // Mengambil data artikel untuk REST API
+    public function getArtikelForApi()
+    {
+        $result = $this->conn->query(
+            "SELECT id, judul, kategori, status, isi FROM artikel ORDER BY id DESC"
+        );
+
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    // Menambahkan artikel melalui REST API
+    public function createArtikelForApi($judul, $kategori, $status, $isi)
+    {
+        $stmt = $this->conn->prepare(
+            "INSERT INTO artikel (judul, kategori, status, isi) VALUES (?, ?, ?, ?)"
+        );
+        $stmt->bind_param("ssss", $judul, $kategori, $status, $isi);
+        $berhasil = $stmt->execute();
+        $id = $berhasil ? $stmt->insert_id : 0;
+        $stmt->close();
+
+        return $berhasil ? $id : false;
+    }
+
+    // Memperbarui artikel melalui REST API
+    public function updateArtikelForApi($id, $judul, $kategori, $status, $isi)
+    {
+        $stmt = $this->conn->prepare(
+            "UPDATE artikel SET judul = ?, kategori = ?, status = ?, isi = ? WHERE id = ?"
+        );
+        $stmt->bind_param("ssssi", $judul, $kategori, $status, $isi, $id);
+        $berhasil = $stmt->execute();
+        $affected = $stmt->affected_rows;
+        $stmt->close();
+
+        return $berhasil ? $affected : false;
+    }
+
+    // Menghapus artikel melalui REST API
+    public function deleteArtikelForApi($id)
+    {
+        $stmt = $this->conn->prepare("DELETE FROM artikel WHERE id = ?");
+        $stmt->bind_param("i", $id);
+        $berhasil = $stmt->execute();
+        $affected = $stmt->affected_rows;
+        $stmt->close();
+
+        return $berhasil ? $affected : false;
+    }
+
+    // Pencarian judul + pagination untuk Daftar Artikel
+    public function searchArtikel($keyword, $page, $perPage = 10)
+    {
+        // % dan _ dari pengguna dicari sebagai teks biasa
+        $like = '%' . addcslashes($keyword, '%_\\') . '%';
+
+        $stmt = $this->conn->prepare("SELECT COUNT(*) AS total FROM artikel WHERE judul LIKE ?");
+        $stmt->bind_param("s", $like);
+        $stmt->execute();
+        $total = (int)$stmt->get_result()->fetch_assoc()["total"];
+        $stmt->close();
+
+        $offset = ($page - 1) * $perPage;
+        $stmt = $this->conn->prepare(
+            "SELECT id, judul, kategori, status FROM artikel
+             WHERE judul LIKE ? ORDER BY id DESC LIMIT ? OFFSET ?"
+        );
+        $stmt->bind_param("sii", $like, $perPage, $offset);
+        $stmt->execute();
+        $items = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+
+        return ["items" => $items, "total" => $total];
+    }
+
+    // Menutup koneksi
     public function close()
     {
         $this->conn->close();
     }
 }
+
+?>

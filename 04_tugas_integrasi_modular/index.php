@@ -1,72 +1,96 @@
 <?php
-/**
- * Front controller + router (Praktikum 10).
- * Semua request masuk lewat file ini (lihat .htaccess). Path dibaca dari PATH_INFO,
- * mis. /Lab10Web/04_tugas_integrasi_modular/artikel/tambah -> modul "artikel", halaman "tambah".
- */
-ob_start(); // supaya redirect() tetap bisa mengirim header setelah template dimuat
+
+ob_start();
 session_start();
 
-// Base URL dihitung otomatis dari lokasi index.php (mis. "/lab10_php_oop")
-define("BASE_URL", rtrim(str_replace("\\", "/", dirname($_SERVER["SCRIPT_NAME"])), "/"));
+require_once __DIR__ . '/class/Database.php';
+require_once __DIR__ . '/class/Form.php';
+require_once __DIR__ . '/class/Auth.php';
 
-require_once __DIR__ . "/class/Database.php";
-require_once __DIR__ . "/class/Form.php";
-require_once __DIR__ . "/helpers/functions.php";
+// Membaca URL
+$path = $_SERVER["PATH_INFO"] ?? "/dashboard/index";
 
-$path = $_SERVER["PATH_INFO"] ?? "/home/index";
-$segments = array_values(array_filter(explode("/", trim($path, "/")), "strlen"));
-$module = $segments[0] ?? "home";
+$segments = array_values(
+    array_filter(explode("/", trim($path, "/")))
+);
+
+// Menentukan module dan page
+$module = $segments[0] ?? "dashboard";
 $page = $segments[1] ?? "index";
 
-// Whitelist route: hanya route terdaftar yang boleh dimuat
+// Daftar route yang diizinkan
 $routes = [
-    "home/index"    => __DIR__ . "/module/home/index.php",
-    "profil/index"  => __DIR__ . "/module/profil/index.php",
-    "kontak/index"  => __DIR__ . "/module/kontak/index.php",
-    "artikel/index"  => __DIR__ . "/module/artikel/index.php",
-    "artikel/tambah" => __DIR__ . "/module/artikel/tambah.php",
-    "artikel/ubah"   => __DIR__ . "/module/artikel/ubah.php",
-    "artikel/hapus"  => __DIR__ . "/module/artikel/hapus.php",
-    "user/index"    => __DIR__ . "/module/user/index.php",
-    "user/tambah"   => __DIR__ . "/module/user/tambah.php",
-    "user/ubah"     => __DIR__ . "/module/user/ubah.php",
-    "user/hapus"    => __DIR__ . "/module/user/hapus.php",
-    "auth/login"    => __DIR__ . "/module/auth/login.php",
-    "auth/logout"   => __DIR__ . "/module/auth/logout.php",
-];
 
-// Route yang wajib login
-$protectedRoutes = [
-    "artikel/tambah", "artikel/ubah", "artikel/hapus",
-    "user/tambah", "user/ubah", "user/hapus",
+    // Autentikasi
+    "auth/login" => __DIR__ . "/module/auth/login.php",
+    "auth/register" => __DIR__ . "/module/auth/register.php",
+    "auth/logout" => __DIR__ . "/module/auth/logout.php",
+
+    // Dashboard dan profil
+    "dashboard/index" => __DIR__ . "/module/dashboard/index.php",
+    "profil/index" => __DIR__ . "/module/profil/index.php",
+
+    // Kelola pengguna (khusus admin)
+    "user/index" => __DIR__ . "/module/user/index.php",
+
+    // Artikel
+    "artikel/index" => __DIR__ . "/module/artikel/index.php",
+    "artikel/api-demo" => __DIR__ . "/module/artikel/api-demo.php",
+    "artikel/tambah" => __DIR__ . "/module/artikel/tambah.php",
+    "artikel/ubah" => __DIR__ . "/module/artikel/ubah.php",
+    "artikel/hapus" => __DIR__ . "/module/artikel/hapus.php",
+
+    // Kategori
+    "kategori/index" => __DIR__ . "/module/kategori/index.php",
+    "kategori/tambah" => __DIR__ . "/module/kategori/tambah.php",
+    "kategori/ubah" => __DIR__ . "/module/kategori/ubah.php"
+
 ];
 
 $routeKey = $module . "/" . $page;
-$found = count($segments) <= 2 && array_key_exists($routeKey, $routes);
 
-if ($found && in_array($routeKey, $protectedRoutes, true) && !isLoggedIn()) {
-    setFlashMessage("error", "Silakan login terlebih dahulu untuk mengakses halaman tersebut.");
-    redirect("auth/login");
-}
+// Halaman tanpa template utama (tanpa header dan sidebar)
+$authPages = ["auth/login", "auth/register", "auth/logout"];
 
-$activeModule = $found ? $module : "";
-if (!$found) {
+// Route tidak ditemukan
+if (!isset($routes[$routeKey])) {
+
+    Auth::requireLogin();
+
+    include __DIR__ . "/template/header.php";
     http_response_code(404);
+    echo "<h2>404 - Halaman Tidak Ditemukan</h2>";
+    include __DIR__ . "/template/footer.php";
+
+    ob_end_flush();
+    exit;
 }
 
-include __DIR__ . "/template/header.php";
-if ($found) {
-    try {
-        require $routes[$routeKey];
-    } catch (Throwable $e) {
-        error_log($e->getMessage());
-        http_response_code(500);
-        echo '<div class="alert-error">Terjadi kesalahan pada server. '
-            . 'Periksa konfigurasi dan service database.</div>';
-    }
-} else {
-    include __DIR__ . "/template/404.php";
+// Halaman auth: tanpa header dan sidebar
+if (in_array($routeKey, $authPages, true)) {
+
+    require $routes[$routeKey];
+
+    ob_end_flush();
+    exit;
 }
+
+// Semua halaman lain wajib login
+Auth::requireLogin();
+
+// Halaman khusus admin diperiksa sebelum ada output apa pun
+if ($module === "user" || $routeKey === "artikel/hapus") {
+    Auth::requireRole("admin");
+}
+
+// Menampilkan header (sudah memuat sidebar)
+include __DIR__ . "/template/header.php";
+
+require $routes[$routeKey];
+
+// Menampilkan footer
 include __DIR__ . "/template/footer.php";
+
 ob_end_flush();
+
+?>

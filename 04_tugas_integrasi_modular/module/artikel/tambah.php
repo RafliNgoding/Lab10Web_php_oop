@@ -1,28 +1,71 @@
 <?php
-require_once __DIR__ . "/_form.php";
 
-$values = [];
-$errors = [];
+require_once __DIR__ . '/../../class/Database.php';
+require_once __DIR__ . '/../../class/Form.php';
+
+$db = new Database();
+
+$pesan = "";
+
+$judul = "";
+$kategori = "";
+$status = "Draft";
+$isi = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    if (!verifyCsrfToken($_POST["csrf_token"] ?? null)) {
-        setFlashMessage("error", "Token keamanan tidak valid.");
-        redirect("artikel/index");
-    }
-    [$data, $errors] = validateArtikel($_POST);
-    $values = $_POST; // input tidak hilang ketika ada error
 
-    if (!$errors) {
-        $db = new Database();
-        $db->insert("artikel", $data);
-        setFlashMessage("success", "Artikel berhasil ditambahkan.");
-        redirect("artikel/index");
+    $judul = trim($_POST["judul"] ?? "");
+    $kategori = trim($_POST["kategori"] ?? "");
+    $status = $_POST["status"] ?? "Draft";
+    $isi = trim($_POST["isi"] ?? "");
+
+    if ($judul === "" || $kategori === "" || $isi === "") {
+
+        $pesan = "Semua field wajib diisi.";
+
+    } elseif (mb_strlen($judul) > 200 || mb_strlen($kategori) > 100) {
+
+        $pesan = "Judul maksimal 200 karakter dan kategori maksimal 100 karakter.";
+
+    } elseif (!in_array($status, ["Draft", "Publikasi"], true)) {
+
+        $pesan = "Status tidak valid.";
+
+    } else {
+
+        if ($db->insertArtikel($judul, $kategori, $status, $isi)) {
+
+            header("Location: /lab12_oop/artikel/index");
+            exit;
+
+        } else {
+
+            $pesan = "Data gagal disimpan.";
+
+        }
     }
 }
 
-$form = buildArtikelForm(url("artikel/tambah"), "Simpan Artikel", $values, $errors);
+// Membuat object Form
+$form = new Form("", "Simpan Artikel");
+
+$form->addField("judul", "Judul Artikel", "text", [], true, $judul);
+
+$form->addField("kategori", "Kategori", "text", [], true, $kategori);
+
+$form->addField("status", "Status", "select", [
+    "Draft" => "Draft",
+    "Publikasi" => "Publikasi"
+], true, $status);
+
+$form->addField("isi", "Isi Artikel", "textarea", [], true, $isi);
+
 ?>
-<section class="content">
-    <h2>Tambah Artikel</h2>
-    <?php $form->displayForm(); ?>
-</section>
+
+<h2>Tambah Artikel</h2>
+
+<p><?= htmlspecialchars($pesan) ?></p>
+
+<?php $form->displayForm(); ?>
+
+<?php $db->close(); ?>

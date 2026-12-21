@@ -1,37 +1,69 @@
 <?php
-$config = require __DIR__ . "/../../config.php";
+
+// Kalau sudah login, langsung ke dashboard
+Auth::guest();
+
 $errors = [];
-$values = [];
+$email = "";
+$flash = Auth::getFlash();
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    if (!verifyCsrfToken($_POST["csrf_token"] ?? null)) {
-        setFlashMessage("error", "Token keamanan tidak valid.");
-        redirect("auth/login");
+
+    $email = trim($_POST["email"] ?? "");
+    $password = $_POST["password"] ?? "";
+
+    if ($email === "" || $password === "") {
+
+        $errors[] = "Email dan password wajib diisi.";
+
+    } else {
+
+        $db = new Database();
+        $user = $db->findUserByEmail($email);
+        $db->close();
+
+        // Pesan error dibuat sama agar tidak membocorkan email yang terdaftar
+        if (!$user || !password_verify($password, $user["password_hash"])) {
+
+            $errors[] = "Email atau password salah.";
+
+        } else {
+
+            Auth::login($user);
+            Auth::redirect("dashboard/index");
+        }
     }
-
-    $username = trim($_POST["username"] ?? "");
-    $password = (string)($_POST["password"] ?? "");
-
-    if (hash_equals($config["admin_user"], $username)
-        && password_verify($password, $config["admin_hash"])) {
-        session_regenerate_id(true);
-        $_SESSION["user_login"] = $username;
-        setFlashMessage("success", "Login berhasil. Selamat datang, " . $username . "!");
-        redirect("artikel/index");
-    }
-
-    $errors["password"] = "Username atau password salah.";
-    $values["username"] = $username;
 }
 
-$form = new Form(url("auth/login"), "Masuk");
-$form->addHidden("csrf_token", getCsrfToken())
-     ->addField("username", "Username", "text", [], ["required" => true])
-     ->addField("password", "Password", "password", [], ["required" => true])
-     ->setValues($values)
-     ->setErrors($errors);
+include __DIR__ . "/../../template/auth_header.php";
+
 ?>
-<section class="content">
-    <h2>Login Sistem</h2>
-    <?php $form->displayForm(); ?>
-</section>
+
+<h2>Login</h2>
+
+<?php if ($flash !== ""): ?>
+    <div class="success"><?= htmlspecialchars($flash) ?></div>
+<?php endif; ?>
+
+<?php foreach ($errors as $error): ?>
+    <div class="error"><?= htmlspecialchars($error) ?></div>
+<?php endforeach; ?>
+
+<form method="post" action="<?= Auth::BASE ?>/auth/login">
+
+    <label>Email</label>
+    <input type="text" name="email" value="<?= htmlspecialchars($email) ?>">
+
+    <label>Password</label>
+    <input type="password" name="password">
+
+    <button type="submit">Masuk</button>
+
+</form>
+
+<div class="auth-link">
+    Belum punya akun?
+    <a href="<?= Auth::BASE ?>/auth/register">Daftar</a>
+</div>
+
+<?php include __DIR__ . "/../../template/auth_footer.php"; ?>

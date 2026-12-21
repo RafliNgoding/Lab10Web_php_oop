@@ -1,5 +1,11 @@
 <?php
-unset($_SESSION["user_login"]);
+
+// Menghapus session lalu kembali ke halaman login
+Auth::logout();
+
+// Session sudah dihancurkan, jadi mulai session baru untuk pesan flash
+session_start();
 session_regenerate_id(true);
-setFlashMessage("success", "Anda telah keluar dari sesi.");
-redirect("home/index");
+Auth::setFlash("Anda telah logout.");
+
+Auth::redirect("auth/login");

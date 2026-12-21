@@ -1,41 +1,85 @@
 <?php
-require_once __DIR__ . "/_form.php";
 
-$id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
-if (!$id) {
-    setFlashMessage("error", "ID artikel tidak valid.");
-    redirect("artikel/index");
-}
+require_once __DIR__ . '/../../class/Database.php';
+require_once __DIR__ . '/../../class/Form.php';
 
 $db = new Database();
-$artikel = $db->getOne("artikel", ["id" => $id]);
-if (!$artikel) {
-    setFlashMessage("error", "Artikel tidak ditemukan.");
-    redirect("artikel/index");
+
+$id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
+
+if (!$id || $id < 1) {
+    echo "ID artikel tidak valid.";
+    return;
 }
 
-$values = $artikel;
-$values["tag"] = $artikel["tag"] === "" ? [] : explode(",", $artikel["tag"]);
-$errors = [];
+$data = $db->getArtikel($id);
+
+if (!$data) {
+    echo "Artikel tidak ditemukan.";
+    return;
+}
+
+$pesan = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    if (!verifyCsrfToken($_POST["csrf_token"] ?? null)) {
-        setFlashMessage("error", "Token keamanan tidak valid.");
-        redirect("artikel/index");
-    }
-    [$data, $errors] = validateArtikel($_POST);
-    $values = $_POST;
 
-    if (!$errors) {
-        $db->update("artikel", $data, ["id" => $id]);
-        setFlashMessage("success", "Artikel berhasil diperbarui.");
-        redirect("artikel/index");
+    $judul = trim($_POST["judul"] ?? "");
+    $kategori = trim($_POST["kategori"] ?? "");
+    $status = $_POST["status"] ?? "";
+    $isi = trim($_POST["isi"] ?? "");
+
+    if ($judul === "" || $kategori === "" || $isi === "") {
+
+        $pesan = "Semua field wajib diisi.";
+
+    } elseif (mb_strlen($judul) > 200 || mb_strlen($kategori) > 100) {
+
+        $pesan = "Judul maksimal 200 karakter dan kategori maksimal 100 karakter.";
+
+    } elseif (!in_array($status, ["Draft", "Publikasi"], true)) {
+
+        $pesan = "Status tidak valid.";
+
+    } else {
+
+        if ($db->updateArtikel($id, $judul, $kategori, $status, $isi)) {
+
+            header("Location: /lab12_oop/artikel/index");
+            exit;
+
+        } else {
+
+            $pesan = "Data gagal diubah.";
+
+        }
     }
+
+    $data["judul"] = $judul;
+    $data["kategori"] = $kategori;
+    $data["status"] = $status;
+    $data["isi"] = $isi;
 }
 
-$form = buildArtikelForm(url("artikel/ubah") . "?id=" . $id, "Update Artikel", $values, $errors);
+// Membuat object Form
+$form = new Form("", "Simpan Perubahan");
+
+$form->addField("judul", "Judul Artikel", "text", [], true, $data["judul"]);
+
+$form->addField("kategori", "Kategori", "text", [], true, $data["kategori"]);
+
+$form->addField("status", "Status", "select", [
+    "Draft" => "Draft",
+    "Publikasi" => "Publikasi"
+], true, $data["status"]);
+
+$form->addField("isi", "Isi Artikel", "textarea", [], true, $data["isi"]);
+
 ?>
-<section class="content">
-    <h2>Ubah Artikel</h2>
-    <?php $form->displayForm(); ?>
-</section>
+
+<h2>Ubah Artikel</h2>
+
+<p><?= htmlspecialchars($pesan) ?></p>
+
+<?php $form->displayForm(); ?>
+
+<?php $db->close(); ?>

@@ -1,16 +1,45 @@
-<?php $activeModule = $activeModule ?? ""; ?>
 <nav>
-    <a href="<?= e(url('home/index')) ?>" class="<?= $activeModule === 'home' ? 'active' : '' ?>">Home</a>
-    <a href="<?= e(url('profil/index')) ?>" class="<?= $activeModule === 'profil' ? 'active' : '' ?>">Profil</a>
-    <a href="<?= e(url('kontak/index')) ?>" class="<?= $activeModule === 'kontak' ? 'active' : '' ?>">Kontak</a>
-    <a href="<?= e(url('artikel/index')) ?>" class="<?= $activeModule === 'artikel' ? 'active' : '' ?>">Daftar Artikel</a>
-    <?php if (isLoggedIn()): ?>
-        <a href="<?= e(url('artikel/tambah')) ?>">Tambah Artikel</a>
+
+    <h3>Menu</h3>
+
+    <a href="/lab12_oop/dashboard/index">
+        Dashboard
+    </a>
+
+    <a href="/lab12_oop/artikel/index">
+        Daftar Artikel
+    </a>
+
+    <a href="/lab12_oop/artikel/api-demo">
+        Demo REST API
+    </a>
+
+    <a href="/lab12_oop/artikel/tambah">
+        Tambah Artikel
+    </a>
+
+    <a href="/lab12_oop/kategori/index">
+        Daftar Kategori
+    </a>
+
+    <a href="/lab12_oop/kategori/tambah">
+        Tambah Kategori
+    </a>
+
+    <hr>
+
+    <a href="/lab12_oop/profil/index">
+        Profil Saya
+    </a>
+
+    <?php if (Auth::isAdmin()): ?>
+    <a href="/lab12_oop/user/index">
+        Kelola Pengguna
+    </a>
     <?php endif; ?>
-    <a href="<?= e(url('user/index')) ?>" class="<?= $activeModule === 'user' ? 'active' : '' ?>">Data User</a>
-    <?php if (isLoggedIn()): ?>
-        <a href="<?= e(url('auth/logout')) ?>">Logout (<?= e($_SESSION['user_login']) ?>)</a>
-    <?php else: ?>
-        <a href="<?= e(url('auth/login')) ?>" class="<?= $activeModule === 'auth' ? 'active' : '' ?>">Login</a>
-    <?php endif; ?>
+
+    <a href="/lab12_oop/auth/logout">
+        Logout
+    </a>
+
 </nav>
